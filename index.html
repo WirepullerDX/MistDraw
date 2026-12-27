@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雾绘 MistDraw · 雾窗涂鸦</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+ <div class="head">
+  <div class="brand">
+   <svg width="46" height="42" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M13 34C.5 33 1 15 13 15C16-1 38 0 39 14C52 12.5 55 32 41 33L36 33M22 34L26 34"/>
+    <path d="M18 31l-5 10M29 33l-4 10M38 32l-3 6" />
+    <path d="M20 18v1M32 17v1M23 22q3 4 6-.5" stroke-width="3"/>
+   </svg>
+   <strong>雾绘</strong><em>MistDraw</em>
+  </div>
+  <button id="draftState" aria-label="查看本机草稿" title="查看本机草稿" hidden><i data-icon="checkMark"></i><span></span></button>
+  <div class="actions">
+   <button id="review" title="成片预览 (P)" aria-label="成片预览"><i data-icon="screen"></i><span>预览</span></button>
+   <div class="fileWrap">
+    <button id="files" aria-controls="fileMenu" aria-label="作品文件" aria-expanded="false"><i data-icon="folder"></i><span>作品文件</span><i data-icon="down"></i></button>
+    <div id="fileMenu" class="popup" hidden>
+     <button id="saveProject"><i data-icon="save"></i>保存可编辑作品</button>
+     <button id="openProject"><i data-icon="folder"></i>打开作品文件</button>
+     <button id="draftsButton"><i data-icon="draft"></i>本机草稿 <span id="draftCount"></span></button>
+     <button id="examplesButton"><i data-icon="image"></i>从示例创作</button>
+     <button id="inkExample"><i data-icon="write"></i>体验逐笔描画</button>
+     <button id="birdExample"><i data-icon="bead"></i>体验雨窗小鸟</button>
+     <button id="rainExample"><i data-icon="wind"></i>体验动态雨景</button>
+     <button id="wipeExample"><i data-icon="wipe"></i>体验指尖画心</button>
+     <button id="blank"><i data-icon="plus"></i>新建空白画布</button>
+     <p>用 .mistdraw 文件保留背景、图层和效果，方便下次继续编辑。</p>
+    </div>
+   </div>
+   <button id="help" aria-label="使用帮助"><i data-icon="help"></i><span>使用帮助</span></button>
+   <div class="exportWrap">
+    <button id="export" class="primary" title="导出无损 PNG"><i data-icon="download"></i><span id="exportLabel">导出图片</span></button>
+    <button id="exportOptions" title="选择导出格式" aria-expanded="false" aria-controls="exportMenu"><i data-icon="down"></i></button>
+    <div class="popup" id="exportMenu" hidden>
+     <div id="exportSize"></div>
+     <button data-format="png"><i data-icon="download"></i><div>无损图片 <b>PNG</b><small>保留雾气和水滴细节</small></div></button>
+     <button data-format="jpeg"><i data-icon="image"></i><div>轻量图片 <b>JPG</b><small>文件更小，方便分享</small></div></button>
+     <button data-format="mask"><i data-icon="scribble"></i><div>透明线稿 <b>PNG</b><small>仅保存可见涂鸦，保留透明背景</small></div></button>
+     <div class="movieOptions">
+      <button data-format="film"><i data-icon="film"></i><div>动态视频 <b id="videoType">视频</b><small id="videoTip">8 秒短片，开启环境音可带声音</small></div></button>
+      <button data-format="webp"><i data-icon="wind"></i><div>循环动图 <b>WebP</b><small id="webpTip">8 秒无声循环，适合网页分享</small></div></button>
+      <button data-format="card"><i data-icon="letter"></i><div>互动卡片 <b>HTML</b><small>擦开雾气，查看画面和留言</small></div></button>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+<main>
+ <div class="studio" id="studio">
+  <div class="frame" id="frame">
+   <canvas id="art" aria-label="雾窗涂鸦画布，可拖动绘画"></canvas>
+   <canvas id="weather" width="1" height="1" aria-hidden="true" hidden></canvas>
+   <div id="brushCursor"></div>
+   <div id="brushMeasure" aria-hidden="true" hidden><span></span></div>
+   <span id="renderStatus" role="status">正在细化画面</span>
+   <div id="selection" hidden>
+    <div id="bounds">
+     <button class="corner nw" aria-label="左上角缩放"></button><button class="corner ne" aria-label="右上角缩放"></button>
+     <button class="corner sw" aria-label="左下角缩放"></button><button class="corner se" aria-label="右下角缩放"></button>
+    </div>
+    <div id="objectTools">
+     <button id="editInk" title="编辑图案"><i data-icon="pen"></i><span>编辑</span></button>
+     <button id="duplicate" title="复制图案"><i data-icon="copy"></i></button>
+     <button id="turn" title="点按旋转 15°，拖动自由旋转" aria-label="点按旋转 15 度，拖动自由旋转"><i data-icon="rotate"></i></button>
+     <button id="remove" title="删除选中图案"><i data-icon="trash"></i></button>
+    </div>
+    <span id="transformLabel" hidden></span>
+   </div>
+   <div class="ratioWrap">
+    <button class="glass" id="ratio" aria-controls="ratios" aria-expanded="false" title="画布比例"><i data-icon="ratio"></i><span>4:3</span><i data-icon="down"></i></button>
+    <div class="popup" id="ratios" hidden></div>
+   </div>
+   <button class="glass" id="expand" aria-label="全屏预览与精修" title="全屏预览与精修 (F)"><i data-icon="expand"></i><span>精修</span></button>
+   <button class="glass" id="layersButton" aria-controls="layersMenu" title="图层" aria-label="图层" aria-expanded="false"><i data-icon="layers"></i><span id="layerCount">1</span></button>
+   <div class="popup" id="layersMenu" hidden>
+    <div class="sectionTitle"><h2>图层</h2><button id="renameLayers" title="批量命名图层和组合 (F2)"><i data-icon="pen"></i>命名</button><button id="inkFromList" title="编辑图层动效"><i data-icon="write"></i>动效</button><button id="groupLayers" title="选择多个图层组合"><i data-icon="group"></i>组合</button><button id="closeLayers" title="关闭图层"><i data-icon="close"></i></button></div>
+    <div id="layersList"></div>
+   </div>
+   <div class="toolbar" role="toolbar" aria-label="绘画工具">
+    <button id="move" title="拖动和缩放 (V)" aria-pressed="false"><i data-icon="move"></i></button>
+    <button id="pen" title="画笔 (B)" aria-pressed="true"><i data-icon="pen"></i></button>
+    <button id="eraser" title="橡皮擦 (E)" aria-pressed="false"><i data-icon="eraser"></i></button>
+    <b></b>
+    <label class="brush"><span></span><input aria-label="笔刷大小" id="size" type="range" value="22" min="3" max="64"><span></span></label>
+    <div id="touchChoices" role="group" aria-label="画布互动效果" hidden>
+     <button data-weather="impact" title="点按落雨" aria-pressed="false"><i data-icon="shower"></i>雨点</button>
+     <button data-weather="slide" title="点按滑落" aria-pressed="false"><i data-icon="bead"></i>水珠</button>
+     <button data-weather="breath" title="点按哈气" aria-pressed="true"><i data-icon="wind"></i>哈气</button>
+     <button data-weather="wipe" title="在雾窗上滑动，擦出会回雾的痕迹" aria-pressed="false"><i data-icon="wipe"></i>擦雾</button>
+    </div>
+    <div id="zoomTools" hidden>
+     <button id="smaller" title="缩小图案"><i data-icon="minus"></i></button>
+     <button id="percent" title="恢复添加时的大小">100%</button>
+     <button id="larger" title="放大图案"><i data-icon="plus"></i></button>
+    </div>
+    <b></b>
+    <button id="undo" disabled title="撤销 (Ctrl+Z)"><i data-icon="undo"></i></button>
+    <button id="redo" disabled title="重做 (Ctrl+Shift+Z)"><i data-icon="redo"></i></button>
+    <b></b>
+    <button id="finishTouch" title="结束互动，回到原工具" hidden><i data-icon="close"></i></button>
+    <button id="clear" title="清空涂鸦"><i data-icon="trash"></i></button>
+   </div>
+  </div>
+  <div id="loupe" aria-label="全屏精修工具" role="toolbar">
+   <div class="viewHead">
+    <div class="viewGlass" id="magnification">
+     <button id="viewLess" title="缩小画布"><i data-icon="minus"></i></button>
+     <button id="viewFit" title="适应屏幕">100%</button>
+     <button id="viewMore" title="放大画布"><i data-icon="plus"></i></button>
+    </div>
+    <button class="viewGlass" id="leaveView" title="退出全屏">完成<i data-icon="close"></i></button>
+   </div>
+   <div class="viewGlass" id="viewTools">
+    <button id="viewPan" data-view-tool="pan" title="平移画布" aria-pressed="true"><i data-icon="pan"></i></button>
+    <button id="viewPen" data-view-tool="pen" title="画笔" aria-pressed="false"><i data-icon="pen"></i></button>
+    <button id="viewEraser" data-view-tool="eraser" title="橡皮擦" aria-pressed="false"><i data-icon="eraser"></i></button>
+    <label class="brush" id="viewBrush" hidden><span></span><input aria-label="精修笔刷大小" id="viewSize" type="range" value="22" min="3" max="64"><span></span></label>
+    <b></b>
+    <button id="viewUndo" title="撤销"><i data-icon="undo"></i></button>
+    <button id="viewRedo" title="重做"><i data-icon="redo"></i></button>
+   </div>
+  </div>
+  <label id="eraseScope" hidden><i data-icon="eraser"></i><select id="eraseTarget" aria-label="选择擦除范围"></select><i data-icon="down"></i></label>
+ </div>
+ <div id="mobilePanels" role="group" aria-label="编辑面板">
+  <button aria-pressed="true" aria-controls="marksPane"><i data-icon="scribble"></i>图案</button>
+  <button aria-pressed="false" aria-controls="scenesPane"><i data-icon="image"></i>背景</button>
+  <button aria-pressed="false" aria-controls="effectsPane"><i data-icon="sliders"></i>效果</button>
+  <button aria-pressed="false" aria-controls="motionPane"><i data-icon="wind"></i>动态</button>
+ </div>
+ <aside data-pane="marksPane">
+  <section id="marksPane">
+   <div class="sectionTitle"><h2><i data-icon="scribble"></i>涂鸦图案</h2><div class="patternLinks"><button id="next"><i data-icon="refresh"></i>换一组</button><button id="browse" title="查看全部图案">全部<i data-icon="down"></i></button></div></div>
+   <div class="tiles" id="patterns"></div>
+   <div class="pair patternActions">
+    <button id="import" title="导入照片生成涂鸦"><i data-icon="imgPlus"></i>导入照片</button>
+    <button id="openSketch"><i data-icon="pen"></i>手绘图案</button>
+    <button id="openWords" title="添加雾窗文字"><i data-icon="type"></i>文字</button>
+   </div>
+  </section>
+  <section id="scenesPane">
+   <div class="sectionTitle"><h2><i data-icon="image"></i>窗外背景</h2><button id="frameBg"><i data-icon="crop"></i>调整取景</button></div>
+   <div class="tiles" id="backgrounds"></div>
+   <div class="pair">
+    <button id="upload"><i data-icon="upload"></i>上传背景</button>
+    <button id="random" title="随机生成雨中车灯或城市夜景，再点可切换"><i data-icon="dice"></i>随机生成</button>
+   </div>
+  </section>
+  <section id="effectsPane" class="tuning">
+   <div class="sectionTitle"><h2><i data-icon="sliders"></i>效果调节</h2><button id="reset"><i data-icon="reset"></i>重置</button></div>
+   <label>雾气浓度<output></output><input type="range" id="fog" value="65"></label>
+   <label>背景模糊<output></output><input type="range" id="blur" value="40"></label>
+   <label>水滴密度<output></output><input type="range" id="rain" value="55"></label>
+  </section>
+  <section id="motionPane">
+   <div class="sectionTitle">
+    <h2><i data-icon="wind"></i>动态效果</h2>
+    <div class="motionActions">
+     <button id="sound" title="开启环境音" aria-pressed="false"><i data-icon="muted"></i></button>
+     <button id="playMotion" title="播放雨景和已记录的擦雾"><i data-icon="play"></i></button>
+     <button id="touchMotion" title="点按落雨和哈气，或滑动擦雾" aria-pressed="false"><i data-icon="tap"></i>互动</button>
+     <button id="tuneMotion" title="调整动效的位置、时间或强度，选择定格画面"><i data-icon="sliders"></i>调节</button>
+    </div>
+   </div>
+   <div class="weatherChoices" role="group" aria-label="动态效果，可叠加">
+    <button id="impact" aria-pressed="false"><i data-icon="shower"></i>雨点拍打</button>
+    <button id="slide" aria-pressed="false"><i data-icon="bead"></i>水珠滑落</button>
+    <button id="breath" aria-pressed="false"><i data-icon="wind"></i>呼气起雾</button>
+    <button id="wipe" aria-pressed="false" title="进入擦雾工具，在画布上滑动"><i data-icon="wipe"></i>指尖擦雾</button>
+   </div>
+   <button id="inkMotion" title="为图层设置描画、擦开或浮现效果"><i data-icon="write"></i>图层动效<span id="inkStatus">让图案逐笔出现</span><i data-icon="down"></i></button>
+   <p id="motionTip">可叠加多种效果，在「调节」中改变强度或定格画面。</p>
+  </section>
+ </aside>
+</main>
+<input type="file" id="photoFile" accept="image/*" hidden>
+<input type="file" id="bgFile" accept="image/*" hidden>
+<input type="file" id="projectFile" accept=".mistdraw" hidden>
+<dialog id="motionDialog" aria-labelledby="motionTitle">
+ <div class="sectionTitle"><h2 id="motionTitle"><i data-icon="wind"></i>动态效果</h2><button id="editPositions" aria-pressed="false" title="调整位置、出现时间和擦雾轨迹"><i data-icon="move"></i><span>位置与时间</span></button><button data-close title="取消调节"><i data-icon="close"></i></button></div>
+ <div class="motionStage">
+  <div id="pinSurface">
+   <canvas id="simulator" width="1" height="1" aria-label="动态预览，点按可在指定位置哈气"></canvas>
+   <div id="motionPins" hidden></div>
+  </div>
+ </div>
+ <div id="pinTools" hidden>
+  <select id="pinSelect" aria-label="选择要调整的动效"></select>
+  <button id="removePin">删除</button>
+  <button id="resetPositions" title="将呼气居中，清空指定雨点和水珠，保留擦雾轨迹">重置落点</button>
+ </div>
+ <div class="timeline">
+  <button id="simPlay" title="暂停"><i data-icon="pause"></i></button>
+  <div class="timeTrack"><div id="cueTicks" aria-hidden="true"></div><input id="seek" type="range" value="0" min="0" max="7999" aria-label="时间轴，拖动暂停选帧" title="方向键逐帧微调，按住 Shift 每次移动半秒，空格播放或暂停"></div>
+  <span id="timeLabel">0.0 / 8 秒</span>
+ </div>
+ <p class="simHint" id="simHint">点预览哈气，拖时间轴定格。强度为 0 时关闭。</p>
+ <div id="pinDetail" hidden>
+  <div class="cueButtons">
+   <button id="pinNow" title="把所选动效的开始时间设为当前帧"><i data-icon="checkMark"></i>对齐当前帧</button>
+   <button id="pinReplay" title="从所选动效开始播放"><i data-icon="play"></i><span>从这里播放</span></button>
+   <button id="pinLayer" title="应用后，将这一笔变为可以拖动、旋转和复制的独立手绘图层" aria-pressed="false" hidden><i data-icon="layers"></i><span>转为图层</span></button>
+   <select id="pinFollow" aria-label="落点跟随图层" title="将落点固定在玻璃上，或让它跟随图层" hidden></select>
+  </div>
+  <label>出现时间<output></output><input type="range" id="pinStart" min="0" max="7999" value="0"></label>
+  <div id="wipeParams" hidden>
+   <label>擦雾宽度<output></output><input id="pinWidth" type="range" min="20" max="180" value="82"></label>
+   <label>回雾时间<output></output><input id="pinDry" type="range" min="10" max="40" value="32"></label>
+   <label title="轨迹在画布宽度或高度中所占的比例，等比缩放">轨迹大小<output></output><input id="pinScale" type="range" min="1" max="100" value="50"></label>
+   <label>书写时长<output></output><input id="pinDuration" type="range" min="10" max="350" value="100"></label>
+  </div>
+ </div>
+ <div class="tuning">
+  <label>雨点拍打<output></output><input type="range" id="strengthImpact" value="0"></label>
+  <label>水珠滑落<output></output><input type="range" id="strengthSlide" value="0"></label>
+  <label>呼气起雾<output></output><input type="range" id="strengthBreath" value="0"></label>
+  <label id="wipeStrength" hidden>指尖擦雾<output></output><input type="range" id="strengthWipe" min="0" max="100" value="92"></label>
+ </div>
+ <div class="pair"><button id="noMotion">全部关闭</button><button id="applyMotion" class="primary">应用效果</button></div>
+</dialog>
+<dialog id="inkDialog" aria-labelledby="inkTitle">
+ <div class="sectionTitle">
+  <h2 id="inkTitle"><i data-icon="write"></i>图层动效</h2>
+  <button id="cueUndo" title="撤销编排修改 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
+  <button id="cueRedo" title="重做编排修改 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+  <button id="inkSound" title="开启环境音"><i data-icon="muted"></i></button>
+  <button id="inkClose" title="放弃本次修改"><i data-icon="close"></i></button>
+ </div>
+ <div class="inkDesk">
+  <div class="inkLeft">
+   <div class="inkStage"><canvas id="inkCanvas" width="1" height="1" aria-label="图层动效预览"></canvas></div>
+   <div class="previewTime">
+    <button id="inkRestart" title="从头播放"><i data-icon="restart"></i></button>
+    <button id="inkPlay" title="暂停"><i data-icon="pause"></i></button>
+    <input id="inkSeek" min="0" max="7999" value="0" type="range" aria-label="图层动效预览时间">
+    <span id="inkClock"></span>
+   </div>
+  </div>
+  <div class="inkRight">
+   <div class="trackHead">
+    <strong>图层时间轴</strong><small>左右拖动色条</small>
+    <select id="inkSelect" aria-label="选择要设置动效的图层"></select>
+    <div class="cuePlans">
+     <button id="inkAuto" title="按现有图层顺序自动安排出现时间"><i data-icon="write"></i>一键编排</button>
+     <button id="cueMore" title="选择出场节奏" aria-expanded="false" aria-controls="cueMenu"><i data-icon="down"></i></button>
+     <div id="cueMenu" role="group" aria-label="选择出场节奏" hidden>
+      <button data-plan="forward"><span>依次出现</span><small>按图层顺序逐个加入</small></button>
+      <button data-plan="reverse"><span>倒序出现</span><small>从最后一层开始</small></button>
+      <button data-plan="together"><span>同时出现</span><small>所有图案一起开始</small></button>
+      <button data-plan="relay"><span>轮流出现</span><small>缩短停留，前后接力</small></button>
+     </div>
+    </div>
+   </div>
+   <div id="inkTracks" aria-label="图层时间轴"></div>
+   <div class="revealModes" role="group" aria-label="图层出现方式">
+    <button data-reveal="off">静止</button>
+    <button data-reveal="trace">描画</button>
+    <button data-reveal="sweep">擦开</button>
+    <button data-reveal="bloom">浮现</button>
+   </div>
+   <div class="inkTools">
+    <button id="inkReplay" title="从选中图层的开始时间播放"><i data-icon="play"></i>从这里播放</button>
+    <button id="inkNow" title="设置为当前预览时间"><i data-icon="checkMark"></i>对齐当前帧</button>
+    <label><input type="checkbox" id="inkFlip">反向</label>
+   </div>
+   <div id="inkParams">
+    <div class="cueField">
+     <label for="inkAt">出现时间</label>
+     <span><input id="inkAtValue" type="text" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" aria-label="输入出现时间，单位为秒">秒</span>
+     <input id="inkAt" type="range" min="0" max="799" value="30">
+    </div>
+    <div class="cueField">
+     <label for="inkLength">进入时长</label>
+     <span><input id="inkLengthValue" type="text" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" aria-label="输入进入时长，单位为秒">秒</span>
+     <input id="inkLength" type="range" min="20" max="500" value="200">
+    </div>
+    <div class="cueField">
+     <label for="inkHold">停留时长</label>
+     <span><input id="inkHoldValue" type="text" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" aria-label="输入停留时长，单位为秒">秒</span>
+     <input id="inkHold" type="range" min="10" max="500" value="300">
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="inkFooter">
+  <p id="inkHelp" role="status"></p>
+  <div class="pair"><button id="inkReset">清除动效</button><button id="inkApply" class="primary">应用编排</button></div>
+ </div>
+</dialog>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+ <div class="viewBar">
+  <h2 id="reviewTitle"><i data-icon="screen"></i>成片预览</h2>
+  <button id="reviewCapture" title="将当前画面导出为 PNG"><i data-icon="download"></i><span>保存此帧</span></button>
+  <button id="reviewFocus" title="隐藏控制栏，轻点画面恢复"><i data-icon="expand"></i></button>
+  <button id="reviewClose" title="返回编辑"><i data-icon="close"></i></button>
+ </div>
+ <div id="reviewStage" role="button" tabindex="0" aria-label="切换控制栏"><canvas id="reviewCanvas" width="1" height="1" aria-label="无编辑控件的作品预览"></canvas></div>
+ <div class="reviewFoot">
+  <div class="previewTime">
+   <button id="reviewRestart" title="从头播放"><i data-icon="restart"></i></button>
+   <button id="reviewPlay" title="暂停"><i data-icon="pause"></i></button>
+   <input id="reviewSeek" min="0" max="7999" value="0" type="range" aria-label="成片预览时间">
+   <span id="reviewClock"></span>
+   <button id="reviewSound" title="开启环境音"><i data-icon="muted"></i></button>
+   <button id="reviewKeep" title="将当前帧带回编辑器">定格编辑</button>
+  </div>
+  <div id="stillHint" hidden>静态作品 · 轻点画面可隐藏控制栏</div>
+ </div>
+</dialog>
+<dialog id="cardDialog" aria-labelledby="cardTitle">
+ <div class="sectionTitle">
+  <h2 id="cardTitle"><i data-icon="letter"></i>互动雾窗卡片</h2>
+  <button id="cardPreview" title="查看收件人打开的完整卡片" disabled><i data-icon="screen"></i>完整预览</button>
+  <button id="cardClose" data-close title="关闭"><i data-icon="close"></i></button>
+ </div>
+ <div class="cardTest">
+  <div id="cardArt">
+   <canvas id="cardPrint" width="1" height="1"></canvas>
+   <canvas id="cardCover" width="1" height="1" aria-label="在此滑动，试擦雾窗"></canvas>
+   <div id="cardMeter" aria-hidden="true"><span></span></div>
+  </div>
+ </div>
+ <div class="cardForm">
+  <div class="tryCard"><span id="cardAction">滑动试擦封面</span><button id="cardFlip">直接查看</button></div>
+  <label for="cardMessage">揭晓后的留言 <small>选填</small></label>
+  <input type="text" id="cardMessage" placeholder="想对收到卡片的人说…" maxlength="48" autocomplete="off">
+  <div class="cardChoices" id="cardChoices">
+   <label><input id="cardMotion" type="checkbox">附上 8 秒动图</label>
+   <label><input id="cardSound" type="checkbox">环境音</label>
+  </div>
+  <p id="cardInfo" role="status"></p>
+  <p>用浏览器离线打开，仅含成片和留言。</p>
+ </div>
+ <div class="pair"><button id="cardCancel" data-close>取消</button><button id="cardSave" class="primary"><i data-icon="download"></i>下载卡片</button></div>
+</dialog>
+<dialog id="letterView" aria-labelledby="letterTitle">
+ <div class="letterHead">
+  <button id="letterBack" data-close>返回修改</button>
+  <h2 id="letterTitle">卡片预览 <span id="letterSize"></span></h2>
+  <button id="letterSave" class="primary"><i data-icon="download"></i>下载卡片</button>
+ </div>
+ <div id="letterFrame"></div>
+</dialog>
+<dialog id="movieDialog" aria-labelledby="movieTitle">
+ <div class="sectionTitle"><h2 id="movieTitle"><i data-icon="film"></i>导出动态作品</h2><button data-close title="取消导出"><i data-icon="close"></i></button></div>
+ <div class="motionStage"><canvas id="movieCanvas" width="1" height="1" aria-label="正在导出的画面"></canvas></div>
+ <label class="movieProgress"><span id="movieState" role="status">准备画面…</span><progress id="movieProgress" max="1" value="0"></progress></label>
+ <div class="pair"><button id="stopMovie" data-close>取消导出</button></div>
+</dialog>
+<dialog id="examples" aria-labelledby="examplesTitle">
+ <div class="sectionTitle"><h2 id="examplesTitle"><i data-icon="image"></i>从示例创作</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div id="exampleList" role="group" aria-label="选择示例"></div>
+ <p>只添加图案会沿用当前背景。用示例新建会带上背景和效果，可撤销回到原画布。</p>
+ <div class="pair"><button id="addExample">只添加图案</button><button id="useExample" class="primary">用示例新建</button></div>
+</dialog>
+<dialog id="namesDialog" aria-labelledby="namesTitle" aria-describedby="namesHint">
+ <div class="sectionTitle"><h2 id="namesTitle"><i data-icon="pen"></i>命名图层</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <p id="namesHint">名称会出现在图层、动效和雨滴跟随列表里。留空可恢复默认名称。</p>
+ <div id="namesList"></div>
+ <div class="pair"><button data-close>取消</button><button class="primary" id="saveNames">保存名称</button></div>
+</dialog>
+<dialog id="groupDialog" aria-labelledby="groupTitle">
+ <div class="sectionTitle"><h2 id="groupTitle"><i data-icon="group"></i>组合图层</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <p class="groupHint">组合后可以一起移动、缩放、旋转。拆分后仍能逐个编辑。</p>
+ <div class="groupHead"><span id="groupCount" role="status"></span><button id="groupAll">全选</button></div>
+ <div id="groupList"></div>
+ <p class="groupHint" id="groupHint" hidden>请先显示并解锁要组合的图层。</p>
+ <div class="pair"><button data-close>取消</button><button class="primary" id="createGroup">创建组合</button></div>
+</dialog>
+<dialog id="wordsDialog" aria-labelledby="wordsTitle">
+ <div class="sectionTitle"><h2 id="wordsTitle"><i data-icon="type"></i><span>雾窗文字</span></h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div class="traceView"><canvas id="wordsPreview" tabindex="0" aria-label="雾窗文字预览，可拖动和缩放"></canvas></div>
+ <div class="wordsEntry"><textarea id="wordsInput" rows="2" maxlength="72" aria-label="文字内容" placeholder="写一句话，可换行" spellcheck="false"></textarea><span id="wordCount"></span></div>
+ <div id="wordStyles" class="modes" role="group" aria-label="文字样式"><button data-face="note">随笔</button><button data-face="serif">宋体</button><button data-face="sans">黑体</button></div>
+ <div class="tuning">
+  <label>笔画粗细<output></output><input id="wordWeight" type="range" min="0" max="100" value="32"></label>
+  <label>文字大小<output></output><input id="wordSize" type="range" min="8" max="130" value="52"></label>
+ </div>
+ <div class="wordOptions"><label><input id="wordDrops" type="checkbox" checked>下垂水痕</label><span id="wordHint" role="status">拖动预览可调整位置</span></div>
+ <label class="keepCuts" hidden><input id="wordKeepCuts" type="checkbox">保留擦除区域<small>取消勾选可恢复笔画</small></label>
+ <div class="pair"><button data-close>取消</button><button class="primary" id="applyWords">添加文字</button></div>
+</dialog>
+<dialog id="palette" aria-labelledby="paletteTitle">
+ <div class="sectionTitle"><h2 id="paletteTitle"><i data-icon="scribble"></i>全部图案</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div class="tiles" id="paletteGrid"></div>
+</dialog>
+<div id="dropZone" hidden><div><i data-icon="imgPlus"></i><strong>松开导入图片或作品</strong><span>图片可转为涂鸦，也能用作窗外背景</span></div></div>
+<dialog id="intake" aria-labelledby="intakeTitle">
+ <div class="sectionTitle"><h2 id="intakeTitle">如何使用这张图片？</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div class="traceView"><canvas id="incomingPhoto" aria-label="导入图片预览"></canvas></div>
+ <div class="pair"><button id="asBg"><i data-icon="image"></i>用作背景</button><button id="asStamp" class="primary"><i data-icon="scribble"></i>生成涂鸦</button></div>
+</dialog>
+<dialog id="framing" aria-labelledby="framingTitle">
+ <div class="sectionTitle"><h2 id="framingTitle"><i data-icon="crop"></i>调整背景取景</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div class="traceView"><canvas id="cropPreview" tabindex="0" aria-label="背景取景，用方向键或拖动调整位置"></canvas></div>
+ <div class="cropOptions"><span id="cropHelp">拖动背景，双指或滚轮缩放</span><label><input type="checkbox" id="showInk" checked>显示涂鸦</label></div>
+ <div class="tuning"><label>背景缩放<output></output><input type="range" id="cropZoom" min="100" max="400" value="100"></label></div>
+ <div class="pair"><button id="cropCenter"><i data-icon="reset"></i>重置</button><button id="applyCrop" class="primary">应用取景</button></div>
+</dialog>
+<dialog id="draftsDialog" aria-labelledby="draftsTitle">
+ <div class="sectionTitle"><h2 id="draftsTitle"><i data-icon="draft"></i>本机草稿</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <label class="autoSaveLine">自动保存草稿<input type="checkbox" role="switch" id="autoSave" checked></label>
+ <p id="storageHelp">仅在这个浏览器保留最近 3 份作品，包括自定义背景、隐藏图层和你选择保留的灰度小图。清除浏览器数据会删除草稿，重要作品请另存文件。</p>
+ <div id="draftList"></div>
+ <p id="draftMessage" role="status"></p>
+ <button id="saveCopy" class="primary"><i data-icon="save"></i>另存当前作品文件</button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <div class="sectionTitle"><h2 id="guideTitle">使用帮助</h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <details open>
+  <summary>从示例或空白画布开始</summary>
+  <p>点「作品文件」里的「从示例创作」，可以只添加图案，也可以用整幅示例新建作品。点「新建空白画布」可保留背景、清空图案。两种操作都能撤销。</p>
+  <div class="paperExamples">
+   <button id="traceExample"><i data-icon="imgPlus"></i>试用小猫纸稿</button>
+   <button id="umbrellaExample"><i data-icon="play"></i>体验伞下小雨</button>
+  </div>
+  <p>点预设即可添加，重复点可添加多个。首次导入照片或手绘图案会替换未改动的小猫。先移动小猫或加一个预设即可保留它。</p>
+ </details>
+ <details>
+  <summary>让图案按顺序出现</summary>
+  <p>从「作品文件 → 体验逐笔描画」打开《晚安小兔》。自己的作品可以从「动态效果」或图层列表打开「图层动效」。手机先点「动态」。第一次会自动排好一轮 8 秒的动画，关闭窗口即可放弃这次调整。</p>
+  <p>选择一个图层，再选「描画」「擦开」「浮现」或「静止」。新手绘跟随落笔顺序，预设沿原有曲线描画。照片、文字和旧线稿会按形状推算顺序。勾选「反向」可以换方向。</p>
+  <p>拖动色条或「出现时间」滑杆调整先后。深色段是进入过程，浅色段是停留，之后会逐渐回雾。拖动播放进度暂停，再点「对齐当前帧」可让选中的图层从这里开始。跨过第 8 秒的部分会接到下一轮开头。</p>
+  <p>点「一键编排」按图层顺序安排出场，旁边的箭头还能选倒序、同时或轮流出现。倒序只改变出场先后，「反向」只改变选中图层的描画方向。「清除动效」恢复静态。编排和清除都会跳过隐藏和锁定的图层。</p>
+  <p>点蓝色数字输入秒数，按回车确认，按 Esc 放弃输入。进入和停留合计最多 7 秒，超出会缩短停留。编排窗口右上角可以单独撤销和重做，拖动一整次只记一步。点「应用编排」后，画布上可以一次撤销整次编排。</p>
+ </details>
+ <details>
+  <summary>预览和保存喜欢的一帧</summary>
+  <p>点顶部的「预览」或按 P 查看成片，轻点画面隐藏或恢复控制栏。动态作品可按空格播放或暂停，在进度条上用左右键前后微调，按住 Shift 每次跳半秒。</p>
+  <p>「保存此帧」下载当前画面的 PNG。「定格编辑」把这个时间点带回画布，再点播放可以继续。用 × 或 Esc 退出会恢复进入前的播放位置。</p>
+ </details>
+ <details>
+  <summary>送出能亲手擦开的雾窗卡片</summary>
+  <p>点「导出图片」旁的箭头，选「互动卡片」。试着擦开封面，写一句揭晓后才显示的留言。动态作品还可附上 8 秒循环动图和环境音，接收者可自行开启声音。</p>
+  <p>点「完整预览」查看对方打开的卡片和文件大小。可以直接下载，也可以返回改留言。首次制作动图需要一些时间。取消生成后，当前卡片窗口里会保留已写好的留言和设置。</p>
+  <p>下载 HTML 文件，用浏览器打开，滑动擦雾或点「直接查看」。卡片只含导出的画面、可选声音和留言。遮雾只是一种视觉效果，文件内容可直接读取。若对方的平台不支持打开 HTML，可改发 PNG 或视频。</p>
+ </details>
+ <details>
+  <summary>在雾窗上画心、落雨和哈气</summary>
+  <p>从「作品文件」打开「体验指尖画心」或「体验动态雨景」。自己创作时，在「动态效果」里选择效果。手机请点「动态」。</p>
+  <p>点「指尖擦雾」后直接在画布上滑动。播放时松开手指，水痕会慢慢回雾，每 8 秒重现。保留最近 12 笔，单笔超过 3.5 秒会按比例加速。想继续画，可以点「互动」后选「擦雾」。点亮的效果再点一次即可隐藏，记录会保留。</p>
+  <p>点「互动」，在画布工具栏选雨点、水珠或哈气，再点画布指定位置。保留最近 8 处雨点或水珠和 1 处哈气位置。点 × 或按 Esc 回到原工具。声音默认关闭，点扬声器可听到本地合成的雨声、呼气和擦拭声，无需麦克风。</p>
+ </details>
+ <details>
+  <summary>编辑轨迹、跟随图层、转为手绘图层</summary>
+  <p>打开「调节 → 位置与时间」。拖动预览上的标记，或从列表选中要改的动效。只有手动设置的落点、哈气和擦雾可以单独调整。时间轴上方的短线标记开始时间。</p>
+  <p>选中雨点或水珠，点「固定落点」选择要跟随的图层。拖动标记可以改相对位置。图案移动、缩放或旋转时，落点会跟着变，水珠始终向下滑。隐藏或删除图层会一起隐藏或删除落点。想单独保留落点，先改回「固定落点」。</p>
+  <p>用「出现时间」安排顺序，或停在喜欢的一帧再点「对齐当前帧」。点「从这里播放」检查效果。擦雾还可以改宽度、回雾时间、轨迹大小和书写时长。宽度随画布短边等比变化。</p>
+  <p>想留住某一笔，点「转为图层」。可依次选中多笔，最后统一应用。每笔会成为一个独立手绘图层，能拖动、旋转、复制或重画。点撤销可恢复原动态。</p>
+  <p>「删除」移除所选落点或轨迹。「重置落点」将哈气居中，并清空指定的雨点和水珠，会保留擦雾轨迹。关闭窗口可放弃本次调整。</p>
+ </details>
+ <details>
+  <summary>定格、导出视频和动图</summary>
+  <p>在「调节」中设置强度，滑到 0 即关闭。拖时间轴暂停选帧，左右键逐帧微调，按住 Shift 每次跳半秒，空格播放或暂停。点「应用效果」保留这一帧。</p>
+  <p>「导出图片」保存当前帧。点旁边的箭头可以导出 8 秒视频或无声 WebP 动图。开启环境音后再导出视频可带声音，实际格式取决于浏览器。透明线稿只包含可见图层。</p>
+ </details>
+ <details>
+  <summary>导入照片和纸上手绘，圈选主体</summary>
+  <p>点「导入照片」，或直接拖入、粘贴图片。「照片轮廓」适合彩色照片，「纸上手绘」适合有阴影的纸稿，「黑白线稿」适合纯色线条。深底浅色的画可勾选反色选项。</p>
+  <p>点「选取主体」框选或自由画一圈。松手自动闭合，拖动四角缩放，拖内部移动。在圈外可重画，撤销和重做只改变选区。确认后可再点「重选范围」。想从同一页提取多个图案，点「添加并继续」。点 × 结束，已经添加的图层会保留，可以逐个撤销。</p>
+  <p>切到「线稿」检查笔迹，调大「过滤碎线」能减少杂点，也可能去掉小细节。调乱后点「自动推荐」，图案位置和水痕开关会保留。切回「雾窗」可拖动、双指或滚轮缩放。</p>
+  <p>应用后只能在已选范围内重调。想重开作品后仍能调线条，应用前勾选「保存选区灰度小图」。作品和本机草稿会包含所选区域长边 410 像素的灰度数据。未勾选时只保存线稿，重开后仍可手绘修改。</p>
+ </details>
+ <details>
+  <summary>手绘、加文字和改字</summary>
+  <p>点「手绘图案」在画板上画，或点「导入手绘稿」，选取和调整线条后放入画板。可以继续补画、擦除，也能撤销回之前的画板。点「保存图案」在本机复用，点「应用到雾窗」加到画布。若浏览器不允许写入存储，临时图案仅保留到关闭或刷新页面。</p>
+  <p>点「文字」可输入最多 4 行，调整字体、粗细和下垂水痕。要改字，请用四向箭头选中文字层，再点铅笔。作品文件会保留文字和当前字形，换设备重新改字时会使用当前设备的字体。</p>
+ </details>
+ <details>
+  <summary>拖动、对齐、旋转和缩放</summary>
+  <p>选四向箭头（V），拖动图案移动，拖动四角或点 − / + 缩放。点百分比恢复添加时的大小。靠近画布中心会自动对齐，按住 Alt 拖动可关闭吸附。</p>
+  <p>拖动旋转按钮可自由旋转，单击或按 R 每次转 15°，按住 Shift 单击可反向旋转。手机可双指缩放和旋转。方向键可移动 1 像素，按住 Shift 每次移动 10 像素。</p>
+ </details>
+ <details>
+  <summary>命名、组合、拆分和锁定图层</summary>
+  <p>点「图层 → 命名」或按 F2，可给图层和组合起名字。回车跳到下一项，Ctrl 或 ⌘ 加回车保存，留空恢复默认。名称会随作品和草稿保存。拆分后，每个图层保留自己的名称。</p>
+  <p>点右上角的图层按钮，可选中被遮挡的图案，也能隐藏或锁定它。点「组合」勾选两个以上已显示、未锁定的图层，就能一起移动、变换和复制。</p>
+  <p>要单独改文字或照片，先用四向箭头选中组合，点浮动工具栏最左侧的拆分按钮。电脑可用 Ctrl / ⌘ + G 组合，加 Shift 拆分。</p>
+ </details>
+ <details>
+  <summary>局部擦除和全屏精修</summary>
+  <p>画笔（B）可直接在雾上画。先选图层再用橡皮（E），可只擦该层。点擦除范围可改选组内单层、整组或所有可擦图层。隐藏或锁定的图层受保护。重调照片和文字时，取消「保留擦除区域」可恢复笔画。</p>
+  <p>点右上角全屏按钮（F）进入精修。用滚轮、双指或 − / + 放大到 8 倍。用手掌工具（H）平移，点倍率或按 0 恢复全图。点「完成」或按 Esc 返回。查看倍率不会改变导出尺寸。</p>
+ </details>
+ <details>
+  <summary>背景、取景和导出图片</summary>
+  <p>可以上传背景，也可以点「随机生成」切换雨中车灯和城市夜景。用「调整取景」单独移动和缩放背景。画布左上角可切换比例。</p>
+  <p>点「导出图片」保存 PNG，旁边的箭头可选择 JPG 或透明线稿 PNG。导出最长边为 1440 像素，只保留可见内容。</p>
+ </details>
+ <details>
+  <summary>保存作品和恢复草稿</summary>
+  <p>在「作品文件」中保存或打开 .mistdraw 文件。文件包含背景、全部图层、可编辑文字、隐藏的图案、动态效果与定格位置。新手绘还会保留可见笔迹的顺序。声音开关只在当前页面生效。只想分享画面时可导出图片、视频或互动卡片。</p>
+  <p>本机草稿最多保留 3 份，可在「作品文件」中管理或关闭。重要作品请用 Ctrl / ⌘ + S 下载。撤销记录仅在当前页面保留。按 Ctrl / ⌘ + Z 撤销，加 Shift 重做。</p>
+ </details>
+ <p class="note">图片和文字都在本机浏览器内处理。</p>
+</dialog>
+<dialog id="sketch" aria-labelledby="sketchTitle">
+ <div class="sectionTitle"><h2 id="sketchTitle"><i data-icon="pen"></i><span>手绘图案</span></h2><button data-close title="关闭"><i data-icon="close"></i></button></div>
+ <div class="modes" id="sketchTabs">
+  <button id="editTab" aria-pressed="true">手绘画板</button>
+  <button id="previewTab" aria-pressed="false">雾窗预览</button>
+ </div>
+ <div class="sketchColumns">
+  <div class="editPane">
+   <div class="sketchHead"><strong>手绘画板</strong><button id="readPaper"><i data-icon="upload"></i>导入手绘稿</button></div>
+   <input type="file" id="paperFile" accept="image/*" hidden>
+   <div class="paper">
+    <canvas id="sheet" width="840" height="840" aria-label="空白手绘画板"></canvas>
+    <div id="paperHint"><i data-icon="scribble"></i>在这里画出你的图案</div>
+   </div>
+   <div class="sketchTools" role="toolbar" aria-label="手绘工具">
+    <button id="inkPen" title="手绘画笔 (B)" aria-pressed="true"><i data-icon="pen"></i></button>
+    <button id="inkErase" title="手绘橡皮擦 (E)" aria-pressed="false"><i data-icon="eraser"></i></button>
+    <label class="brush"><span></span><input type="range" aria-label="手绘笔刷大小" id="inkSize" min="3" max="80" value="18"><span></span></label>
+    <button id="inkUndo" title="撤销手绘"><i data-icon="undo"></i></button>
+    <button id="inkRedo" title="重做手绘"><i data-icon="redo"></i></button>
+    <button id="inkClear" title="清空画板"><i data-icon="trash"></i></button>
+   </div>
+  </div>
+  <div class="previewPane">
+   <div class="sketchHead"><strong>雾窗预览</strong><span>拖动图案，双指或滚轮缩放</span></div>
+   <div class="sketchPreview"><canvas id="inkPreview" tabindex="0" aria-label="手绘图案预览，可拖动和缩放"></canvas></div>
+   <div class="tuning"><label>图案大小<output></output><input type="range" id="inkScale" min="10" max="130" value="70"></label></div>
+  </div>
+ </div>
+ <div class="savedRow" hidden><strong>我的图案</strong><div id="library"></div></div>
+ <p id="sketchMessage" role="status"></p>
+ <div class="pair"><button id="saveInk">保存图案</button><button id="useInk" class="primary">应用到雾窗</button></div>
+</dialog>
+<dialog id="trace" aria-labelledby="traceTitle">
+ <div class="sectionTitle">
+  <h2 id="traceTitle"><i data-icon="imgPlus"></i><span>照片生成涂鸦</span></h2>
+  <button id="pickRegion" title="矩形框选或自由圈选，去掉背景中多余的线条"><i data-icon="crop"></i><span>选取主体</span></button>
+  <button data-close title="关闭"><i data-icon="close"></i></button>
+ </div>
+ <div class="traceWork">
+  <div class="tracePreview">
+   <div class="traceView" id="photoSurface">
+    <canvas id="sample" tabindex="0" aria-label="雾窗预览，拖动图案调整位置"></canvas>
+    <canvas id="traceDrawing" aria-label="提取出的线稿" hidden></canvas>
+    <canvas id="traceOriginal" aria-label="所选图像区域" hidden></canvas>
+   </div>
+   <div class="traceTabs" role="group" aria-label="预览内容">
+    <button data-proof="glass" aria-pressed="true"><i data-icon="rainGlass"></i>雾窗</button>
+    <button data-proof="line" aria-pressed="false"><i data-icon="pen"></i>线稿</button>
+    <button data-proof="source" aria-pressed="false"><i data-icon="imgPlus"></i><span>原图</span></button>
+   </div>
+   <p id="tip" role="status">拖动图案可调整位置</p>
+  </div>
+  <div class="traceControls">
+   <div class="traceHeading">
+    <strong>提取方式</strong>
+    <label title="在图案下方加上自然垂落的水痕"><input type="checkbox" id="traceDrops" checked>下垂水痕</label>
+    <button id="traceAuto" title="按当前选区自动匹配提取方式和线条参数，保留图案位置"><i data-icon="magicLine"></i>自动推荐</button>
+   </div>
+   <div class="modes" role="group" aria-label="提取方式">
+    <button aria-pressed="true" id="edgeMode">照片轮廓</button>
+    <button id="paperMode" aria-pressed="false">纸上手绘</button>
+    <button id="inkMode" aria-pressed="false">黑白线稿</button>
+   </div>
+   <label id="invertLine" hidden><input type="checkbox" id="invertInk">深色背景上的浅色线条</label>
+   <div class="tuning">
+    <label><span id="detailName">提取细节</span><output></output><input type="range" id="detail" value="46"></label>
+    <label title="往右拖动，去掉更大的零散笔迹"><span>过滤碎线</span><output></output><input type="range" id="traceClean" value="0"></label>
+    <label>线条粗细<output></output><input type="range" id="weight" value="38"></label>
+    <label id="scaleLine">图案大小<output></output><input type="range" id="scale" value="75" min="10" max="130"></label>
+   </div>
+   <div class="traceConsent">
+    <label id="retainLine"><input type="checkbox" id="retainSource">保存选区灰度小图，方便下次重调</label>
+    <label class="keepCuts" hidden><input type="checkbox" id="traceKeepCuts">保留擦除区域<small>取消勾选可恢复线条</small></label>
+   </div>
+   <div class="pair">
+    <button id="repick" title="重新选择图片">重新选择</button>
+    <button id="applyMore" hidden title="先把当前选区加到雾窗，再从同一张图片里选取另一个图案">添加并继续</button>
+    <button id="apply" class="primary">应用涂鸦</button>
+   </div>
+  </div>
+ </div>
+</dialog>
+<dialog id="subject" aria-labelledby="subjectTitle">
+ <div class="sectionTitle"><h2 id="subjectTitle"><i data-icon="crop"></i><span>选取主体</span></h2>
+  <button id="regionUndo" title="撤销选区调整"><i data-icon="undo"></i></button>
+  <button id="regionRedo" title="重做选区调整"><i data-icon="redo"></i></button>
+  <button data-close title="放弃范围修改"><i data-icon="close"></i></button>
+ </div>
+ <div class="modes" role="group" aria-label="选取工具">
+  <button id="boxMode" aria-pressed="true"><i data-icon="crop"></i>矩形框选</button>
+  <button id="lassoMode" aria-pressed="false"><i data-icon="lasso"></i>自由圈选</button>
+ </div>
+ <div class="traceView">
+  <canvas id="region" tabindex="0" aria-label="拖动选取照片局部，用加减键调整范围，方向键移动" aria-describedby="subjectHint"></canvas>
+  <canvas id="regionLoupe" width="240" height="240" aria-hidden="true" hidden></canvas>
+ </div>
+ <p id="subjectHint" role="status">拖出选框，拖动四角调整范围。</p>
+ <div class="pair"><button id="wholePhoto">全选</button><button id="useRegion" class="primary">应用范围</button></div>
+</dialog>
+
+<div id="notice" role="status" hidden></div>
+<script src="glass.js"></script>
+<script src="traffic.js"></script>
+<script src="renderer.js"></script>
+<script src="paper.js"></script>
+<script src="trace.js"></script>
+<script src="coverage.js"></script>
+<script src="layers.js"></script>
+<script src="app.js"></script>
+<script src="encoding.js"></script>
+<script src="project.js"></script>
+<script src="export.js"></script>
+<script src="drafts.js"></script>
+<script src="sketch.js"></script>
+<script src="intake.js"></script>
+<script src="framing.js"></script>
+<script src="subject.js"></script>
+<script src="words.js"></script>
+<script src="groups.js"></script>
+<script src="names.js"></script>
+<script src="detail.js"></script>
+<script src="examples.js"></script>
+<script src="weather.js"></script>
+<script src="strokes.js"></script>
+<script src="reveal.js"></script>
+<script src="wipe.js"></script>
+<script src="ambience.js"></script>
+<script src="positions.js"></script>
+<script src="motion.js"></script>
+<script src="presentation.js"></script>
+<script src="moviepack.js"></script>
+<script src="movie.js"></script>
+<script src="card.js"></script>
+</body>
+</html>
