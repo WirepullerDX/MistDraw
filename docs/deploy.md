@@ -2,7 +2,13 @@
 
 开发和预览使用 `main`。在 ESA Pages 中选择生产分支 `esa-pages`，项目根目录保持默认。该分支的 `esa.jsonc` 指向 `./public`，安装命令与构建命令留空。
 
-## 发布流程
+## 自动发布
+
+推送到 `main` 时，若变更涉及首页、样式、`assets/`、`src/`、发布脚本或工作流本身，[Publish MistDraw](https://github.com/WirepullerDX/MistDraw/actions/workflows/publish.yml) 会运行。仅修改说明文档时跳过。也可以在 Actions 页选择该工作流，从 `main` 手动运行。
+
+工作流用 GitHub 内置令牌写入 `esa-pages`，无需保存云服务密钥。若部署分支产生新提交，ESA Pages 可通过已配置的 GitHub 集成接收发布。Actions 成功表示同步步骤完成，实际部署情况请查看 ESA 控制台。
+
+## 本地手动发布
 
 从最新且工作区干净的 `main` 执行以下命令。需要 Git、Bash、Python 3、tar 和远端仓库的相应权限。
 
