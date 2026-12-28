@@ -1,0 +1,34 @@
+name: Publish MistDraw
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - styles.css
+      - assets/**
+      - src/**
+      - scripts/publish.sh
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: publish-mistdraw
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Sync static files to esa-pages
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish.sh --push
